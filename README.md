@@ -4,7 +4,7 @@ A brochure-grounded AI assistant for Hyundai vehicle discovery, comparison, and 
 
 ## Repository structure
 - `backend/` — FastAPI, JWT authentication, PDF ingestion, embeddings, PostgreSQL/pgvector retrieval, RAG chat.
-- `frontend/` — Next.js interface for sign-in, chat, suggested questions, and source inspection.
+- `frontend/` — responsive Next.js interface for account access, brochure uploads, suggested questions, and formatted AI chat.
 
 ## Stack
 Next.js 15, React, TypeScript, Python 3.11+, FastAPI, SQLAlchemy, PostgreSQL + pgvector, Sentence Transformers, and an OpenAI-compatible LLM endpoint.
@@ -53,7 +53,13 @@ To test protected endpoints such as `GET /api/auth/me`, `POST /api/documents/upl
 4. Click **Authorize**, then **Close**.
 5. Execute any protected endpoint.
 
-The frontend uses the same JSON login endpoint and sends the token as `Authorization: Bearer <token>`. There is no separate OAuth2 password-flow endpoint.
+The frontend uses the same JSON login endpoint, stores the access token in the current browser tab's `sessionStorage`, and automatically sends it as `Authorization: Bearer <token>` on protected API requests. A page refresh restores the signed-in session; signing out clears it. Normal users do not need to open Swagger UI or authorize routes manually. There is no separate OAuth2 password-flow endpoint.
+
+## Frontend experience
+
+The frontend guides users through sign-in, brochure-library setup, and the assistant chat. It includes responsive layouts, suggested questions, automatic scrolling to the latest message, a chat loading indicator, and reduced-motion support for users who prefer less animation.
+
+Assistant answers are displayed with readable paragraphs, Markdown-style headings, bold and italic text, inline code, and ordered or unordered lists. The chat does not display a separate source panel; source-grounded retrieval and backend citations remain part of the RAG pipeline, while inline `[Source N]` markers are hidden in the chat presentation.
 
 ## First admin account
 The first account registered in a fresh database is automatically made the initial administrator. Later accounts are regular users. If an existing installation has no administrator, the first authenticated user is promoted on `GET /api/auth/me`.

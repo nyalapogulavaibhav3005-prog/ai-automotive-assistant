@@ -68,6 +68,8 @@ export default function Home() {
     loadWorkspace(savedToken)
       .catch((err) => setError(err instanceof Error ? err.message : "Unable to restore your session"))
       .finally(() => setBusy(false));
+    // Restore once on mount rather than rerunning after every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   async function authenticate(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");

@@ -1,6 +1,6 @@
 # Hyundai AI Automotive Assistant
 
-A brochure-grounded AI assistant for Hyundai vehicle discovery, comparison, and recommendations. Answers are retrieved from administrator-uploaded brochures, include document/page references, and should identify missing evidence instead of inventing specifications.
+A brochure-grounded AI assistant for Hyundai vehicle discovery, comparison, and recommendations. Answers are retrieved from uploaded brochures, include document/page references, and should identify missing evidence instead of inventing specifications.
 
 ## Repository structure
 - `backend/` — FastAPI, JWT authentication, PDF ingestion, embeddings, PostgreSQL/pgvector retrieval, RAG chat.
@@ -27,7 +27,7 @@ python -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 ```
-Copy `.env.example` to `.env`. Set `DATABASE_URL`, a long random `JWT_SECRET`, and `LLM_API_KEY`. Start:
+Copy `.env.example` to `.env`. Set `DATABASE_URL`, a long random `JWT_SECRET` (at least 32 random bytes), and `LLM_API_KEY`. Start:
 ```bash
 uvicorn app.main:app --reload
 ```
@@ -42,18 +42,29 @@ npm run dev
 ```
 Open http://localhost:3000. Set `NEXT_PUBLIC_API_URL` if the API runs elsewhere.
 
-### First admin account
-Register via `POST /api/auth/register`, then promote a trusted account directly in your database:
-```sql
-UPDATE users SET is_admin = TRUE WHERE email = 'admin@example.com';
-```
-Sign in through the frontend. Upload a text-readable official PDF through `POST /api/documents/upload` in Swagger UI (`/docs`) with the bearer token.
+## Authentication in Swagger UI
+The browser frontend signs in through `POST /api/auth/login` and attaches the returned bearer token automatically.
+
+To test protected endpoints such as `POST /api/chat` in Swagger UI:
+1. Open `http://localhost:8000/docs`.
+2. Click **Authorize**.
+3. Enter your account email in the **username** field and your password in the **password** field.
+4. Click **Authorize**, then **Close**.
+5. Execute the protected endpoint. Swagger obtains a token from the internal `/api/auth/token` endpoint and sends it as a Bearer token.
+
+The JSON `POST /api/auth/login` endpoint remains available for the frontend and other clients.
+
+## First admin account
+The first account registered in a fresh database is automatically made the initial administrator. Later accounts are regular users. If an existing installation has no administrator, the first authenticated user is promoted on `GET /api/auth/me`.
+
+Upload a text-readable official PDF brochure from the frontend or through Swagger UI after authorizing.
 
 ## API endpoints
 - `POST /api/auth/register`
-- `POST /api/auth/login`
-- `POST /api/documents/upload` (admin)
-- `GET /api/documents` (admin)
+- `POST /api/auth/login` (JSON login for application clients)
+- `GET /api/auth/me` (authenticated)
+- `POST /api/documents/upload` (authenticated)
+- `GET /api/documents` (authenticated)
 - `POST /api/chat` (authenticated)
 - `GET /health`
 

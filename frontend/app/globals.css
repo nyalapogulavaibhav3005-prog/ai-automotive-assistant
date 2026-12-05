@@ -1,5 +1,20 @@
 * { box-sizing: border-box; }
 :root { color-scheme: light; --ink: #17212b; --muted: #687582; --line: #e4e9ee; --blue: #002c5f; --red: #e63329; --surface: #f5f7f9; }
 html, body { margin: 0; min-height: 100%; background: var(--surface); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
-button, input, textarea { font: inherit; }
-button { cursor: pointer; }
+button, input, textarea { font: inherit; } button { cursor: pointer; }
+.shell { width: min(100% - 40px, 1080px); margin: 0 auto; padding-bottom: 48px; }
+.topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.brand { display: flex; gap: 12px; align-items: center; letter-spacing: .12em; color: var(--blue); }
+.brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid var(--blue); border-radius: 50%; font-weight: 800; font-size: 20px; }
+.brand strong, .brand small { display: block; } .brand small { font-size: 9px; color: var(--muted); margin-top: 4px; letter-spacing: .16em; }
+.status, .eyebrow { color: var(--red); font-size: 10px; font-weight: 800; letter-spacing: .18em; }
+.hero { padding: 66px 0 34px; max-width: 720px; } .hero h1 { margin: 14px 0; font-size: clamp(38px, 6vw, 66px); line-height: 1.02; letter-spacing: -.055em; color: var(--blue); } .hero h1 span { color: #718092; } .intro { color: var(--muted); max-width: 580px; line-height: 1.7; }
+.auth-card, .chat-card { background: white; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 16px 50px #1c2a3810; } .auth-card { max-width: 470px; padding: 30px; } .auth-card h2, .chat-head h2 { margin: 0 0 8px; color: var(--blue); } .auth-card p, .chat-head p { color: var(--muted); font-size: 13px; }
+.auth-card form { display: grid; gap: 16px; margin-top: 24px; } .auth-card label { display: grid; gap: 7px; font-size: 12px; font-weight: 700; } .auth-card input, .composer textarea { border: 1px solid var(--line); border-radius: 9px; padding: 12px; outline: none; } .auth-card input:focus, .composer textarea:focus { border-color: #6b91bd; } .auth-card form button, .composer button { border: 0; border-radius: 9px; background: var(--blue); color: white; padding: 13px 18px; font-weight: 700; } .auth-card button:disabled, .composer button:disabled { opacity: .55; cursor: not-allowed; } .hint { font-size: 11px !important; margin-top: 18px; }
+.chat-card { padding: 24px; } .chat-head { display: flex; align-items: center; justify-content: space-between; } .ghost { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; background: white; color: var(--blue); }
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; } .suggestions button { background: #f4f7fa; border: 1px solid var(--line); color: var(--blue); border-radius: 20px; padding: 8px 12px; font-size: 12px; }
+.messages { min-height: 280px; max-height: 540px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: #fbfcfd; } .empty { text-align: center; padding: 65px 10px; color: var(--muted); } .empty h3 { color: var(--blue); margin-bottom: 5px; } .spark { color: var(--red); font-size: 25px; }
+.message { max-width: 85%; padding: 14px 16px; border-radius: 12px; margin: 0 0 14px; line-height: 1.6; font-size: 14px; } .message p { white-space: pre-wrap; margin: 6px 0 0; } .message.user { margin-left: auto; background: #eaf1f8; } .message.assistant { background: white; border: 1px solid var(--line); } .message b { font-size: 11px; color: var(--blue); }
+.sources { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; } .sources details { margin-top: 7px; } .sources summary { cursor: pointer; color: var(--blue); } .sources p { color: var(--muted); font-size: 11px; }
+.composer { display: flex; gap: 10px; margin-top: 14px; } .composer textarea { flex: 1; resize: vertical; min-width: 0; } .composer button { align-self: stretch; } .error { color: #b42318; font-size: 13px; } footer { color: var(--muted); font-size: 11px; text-align: center; margin: 28px 0; }
+@media (max-width: 640px) { .shell { width: min(100% - 24px, 1080px); } .topbar { height: 68px; } .status { font-size: 8px; } .hero { padding-top: 46px; } .chat-card { padding: 15px; } .composer { flex-direction: column; } .composer button { padding: 13px; } .message { max-width: 100%; } .auth-card { padding: 22px; } }

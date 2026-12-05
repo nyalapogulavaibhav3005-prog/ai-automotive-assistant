@@ -1,0 +1,16 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: hyundai-assistant-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hyundai_assistant
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - hyundai_pgdata:/var/lib/postgresql/data
+
+volumes:
+  hyundai_pgdata:

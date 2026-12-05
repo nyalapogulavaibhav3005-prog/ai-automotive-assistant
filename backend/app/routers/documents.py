@@ -2,7 +2,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 from app.core.config import settings
-from app.core.security import require_admin
+from app.core.security import get_current_user, require_admin
 from app.db import get_db
 from app.models import Document, DocumentChunk, User
 from app.services.embedding_service import embed_texts
@@ -20,9 +20,13 @@ async def upload_brochure(file: UploadFile = File(...), admin: User = Depends(re
     try:
         pages = extract_pdf_pages(data)
         pieces = chunk_pages(pages)
+        if not pieces:
+            raise HTTPException(status_code=422, detail="No selectable text was found. Please upload a text-readable PDF brochure.")
         vectors = embed_texts([piece for _, piece in pieces])
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(status_code=422, detail=f"Could not process this PDF: {exc}") from exc
     document = Document(filename=Path(file.filename or "brochure.pdf").name[:255], uploaded_by=admin.id)
     db.add(document)
     db.flush()
@@ -32,6 +36,6 @@ async def upload_brochure(file: UploadFile = File(...), admin: User = Depends(re
     return {"id": document.id, "filename": document.filename, "pages_with_text": len(pages), "chunks_indexed": len(pieces)}
 
 @router.get("")
-def list_documents(_: User = Depends(require_admin), db: Session = Depends(get_db)):
+def list_documents(_: User = Depends(get_current_user), db: Session = Depends(get_db)):
     docs = db.query(Document).order_by(Document.created_at.desc()).all()
     return [{"id": doc.id, "filename": doc.filename, "created_at": doc.created_at} for doc in docs]

@@ -43,16 +43,17 @@ npm run dev
 Open http://localhost:3000. Set `NEXT_PUBLIC_API_URL` if the API runs elsewhere.
 
 ## Authentication in Swagger UI
-The browser frontend signs in through `POST /api/auth/login` and attaches the returned bearer token automatically.
+All protected routes use the same HTTP Bearer JWT dependency.
 
-To test protected endpoints such as `POST /api/chat` in Swagger UI:
-1. Open `http://localhost:8000/docs`.
-2. Click **Authorize**.
-3. Enter your account email in the **username** field and your password in the **password** field.
+To test protected endpoints such as `GET /api/auth/me`, `POST /api/documents/upload`, and `POST /api/chat`:
+
+1. Call `POST /api/auth/login` with JSON containing your email and password.
+2. Copy the `access_token` value from the response.
+3. Click **Authorize** in Swagger UI and paste the token (without quotes or the `Bearer ` prefix).
 4. Click **Authorize**, then **Close**.
-5. Execute the protected endpoint. Swagger obtains a token from the internal `/api/auth/token` endpoint and sends it as a Bearer token.
+5. Execute any protected endpoint.
 
-The JSON `POST /api/auth/login` endpoint remains available for the frontend and other clients.
+The frontend uses the same JSON login endpoint and sends the token as `Authorization: Bearer <token>`. There is no separate OAuth2 password-flow endpoint.
 
 ## First admin account
 The first account registered in a fresh database is automatically made the initial administrator. Later accounts are regular users. If an existing installation has no administrator, the first authenticated user is promoted on `GET /api/auth/me`.

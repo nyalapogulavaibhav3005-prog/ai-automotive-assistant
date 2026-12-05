@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 
 type Source = { document: string; page: number | null; excerpt: string };
 type Message = { role: "user" | "assistant"; content: string; sources?: Source[] };
@@ -22,17 +22,31 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const restoredSession = useRef(false);
 
   async function detail(response: Response) {
     const data = await response.json().catch(() => ({}));
     return data.detail || "Request failed. Please try again.";
   }
 
+  async function apiFetch(path: string, init: RequestInit = {}, accessToken = token) {
+    const headers = new Headers(init.headers);
+    if (accessToken) headers.set("Authorization", "Bearer " + accessToken);
+    const response = await fetch(API_URL + path, { ...init, headers });
+    if (response.status === 401 && accessToken) {
+      sessionStorage.removeItem("hyundai_access_token");
+      setToken(""); setUser(null); setDocuments([]); setMessages([]);
+      setStage("auth"); setPassword("");
+      setError("Your session has expired. Please sign in again."); setNotice("");
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    return response;
+  }
+
   async function loadWorkspace(accessToken: string) {
-    const headers = { Authorization: `Bearer ${accessToken}` };
     const [meRes, docsRes] = await Promise.all([
-      fetch(`${API_URL}/api/auth/me`, { headers }),
-      fetch(`${API_URL}/api/documents`, { headers }),
+      apiFetch("/api/auth/me", {}, accessToken),
+      apiFetch("/api/documents", {}, accessToken),
     ]);
     if (!meRes.ok) throw new Error(await detail(meRes));
     if (!docsRes.ok) throw new Error(await detail(docsRes));
@@ -43,6 +57,18 @@ export default function Home() {
     setNotice(docs.length ? "Your brochure library is ready. You can add another brochure or continue to chat." : "Upload at least one official, text-readable Hyundai PDF brochure to unlock chat.");
   }
 
+  // Restore the current tab session after a page refresh.
+  useEffect(() => {
+    if (restoredSession.current) return;
+    restoredSession.current = true;
+    const savedToken = sessionStorage.getItem("hyundai_access_token");
+    if (!savedToken) return;
+    setToken(savedToken);
+    setBusy(true);
+    loadWorkspace(savedToken)
+      .catch((err) => setError(err instanceof Error ? err.message : "Unable to restore your session"))
+      .finally(() => setBusy(false));
+  }, []);
   async function authenticate(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
@@ -59,6 +85,7 @@ export default function Home() {
       });
       if (!response.ok) throw new Error(await detail(response));
       const data = await response.json();
+      sessionStorage.setItem("hyundai_access_token", data.access_token);
       setToken(data.access_token);
       await loadWorkspace(data.access_token);
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to sign in"); }
@@ -70,9 +97,7 @@ export default function Home() {
     setBusy(true); setError(""); setNotice("");
     try {
       const form = new FormData(); form.append("file", file);
-      const response = await fetch(`${API_URL}/api/documents/upload`, {
-        method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form,
-      });
+      const response = await apiFetch("/api/documents/upload", { method: "POST", body: form });
       if (!response.ok) throw new Error(await detail(response));
       const result = await response.json();
       setFile(null);
@@ -89,9 +114,8 @@ export default function Home() {
     const prompt = question.trim(); setQuestion(""); setError("");
     setMessages((old) => [...old, { role: "user", content: prompt }]); setBusy(true);
     try {
-      const response = await fetch(`${API_URL}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      const response = await apiFetch("/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: prompt }),
       });
       if (!response.ok) throw new Error(await detail(response));
@@ -102,6 +126,7 @@ export default function Home() {
   }
 
   function signOut() {
+    sessionStorage.removeItem("hyundai_access_token");
     setToken(""); setUser(null); setDocuments([]); setMessages([]);
     setStage("auth"); setPassword(""); setError(""); setNotice("");
   }

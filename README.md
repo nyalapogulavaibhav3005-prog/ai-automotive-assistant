@@ -78,5 +78,3 @@ Upload a text-readable official PDF brochure from the frontend or through Swagge
 ## Accuracy and limitations
 No Hyundai specifications are hard-coded. Upload current, authorized brochures before product questions. Scanned PDFs need OCR, which is not implemented yet. Configure `LLM_API_KEY` to generate answers; without it, retrieval still returns source passages and a configuration message. Verify generated responses against cited source pages.
 
-## Before production
-Add database migrations, automated tests, OCR, upload malware scanning, rate limiting, password reset/email verification, admin management, logging/monitoring, backups, and a security review. Never commit secrets or private customer documents.

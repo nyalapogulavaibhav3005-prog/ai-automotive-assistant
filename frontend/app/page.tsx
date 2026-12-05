@@ -1,9 +1,59 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 
-type Source = { document: string; page: number | null; excerpt: string };
-type Message = { role: "user" | "assistant"; content: string; sources?: Source[] };
+type Message = { role: "user" | "assistant"; content: string };
+
+function renderInline(text: string): ReactNode[] {
+  return text.split(/(\\*\\*.*?\\*\\*|\\*.*?\\*|`.*?`)/g).filter(Boolean).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code className="inline-code" key={index}>{part.slice(1, -1)}</code>;
+    return <span key={index}>{part}</span>;
+  });
+}
+
+function FormattedAnswer({ content }: { content: string }) {
+  const lines = content.replace(/\\r/g, "").split("\\n");
+  const blocks: ReactNode[] = [];
+  let paragraph: string[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  const flushParagraph = () => {
+    if (paragraph.length) { blocks.push(<p key={`p-${blocks.length}`}>{renderInline(paragraph.join(" "))}</p>); paragraph = []; }
+  };
+  const flushList = () => {
+    if (!list) return;
+    const items = list.items.map((item, i) => <li key={i}>{renderInline(item)}</li>);
+    blocks.push(list.ordered ? <ol key={`l-${blocks.length}`}>{items}</ol> : <ul key={`l-${blocks.length}`}>{items}</ul>);
+    list = null;
+  };
+  lines.forEach((raw) => {
+    const line = raw.trim();
+    if (!line) { flushParagraph(); flushList(); return; }
+    const heading = line.match(/^(#{1,3})\\s+(.+)$/);
+    if (heading) {
+      flushParagraph(); flushList();
+      const level = heading[1].length;
+      const text = renderInline(heading[2]);
+      blocks.push(level === 1 ? <h3 key={`h-${blocks.length}`}>{text}</h3> : level === 2 ? <h4 key={`h-${blocks.length}`}>{text}</h4> : <h5 key={`h-${blocks.length}`}>{text}</h5>);
+      return;
+    }
+    const bullet = line.match(/^[-*•]\\s+(.+)$/);
+    const numbered = line.match(/^\\d+[.)]\\s+(.+)$/);
+    if (bullet || numbered) {
+      flushParagraph();
+      const ordered = Boolean(numbered);
+      if (list && list.ordered !== ordered) flushList();
+      if (!list) list = { ordered, items: [] };
+      list.items.push((bullet || numbered)![1]);
+      return;
+    }
+    flushList();
+    paragraph.push(line);
+  });
+  flushParagraph(); flushList();
+  return <div className="answer-content">{blocks}</div>;
+}
 type User = { id: number; email: string; is_admin: boolean };
 type DocumentItem = { id: number; filename: string; created_at: string };
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -122,7 +172,7 @@ export default function Home() {
       });
       if (!response.ok) throw new Error(await detail(response));
       const data = await response.json();
-      setMessages((old) => [...old, { role: "assistant", content: data.answer, sources: data.sources || [] }]);
+      setMessages((old) => [...old, { role: "assistant", content: data.answer }]);
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to get an answer"); }
     finally { setBusy(false); }
   }
@@ -156,7 +206,7 @@ export default function Home() {
     {stage === "chat" && <section className="chat-card">
       <div className="chat-head"><div><div className="step-label">STEP 2 OF 2 · ASK HYUNDAI</div><h2>Hyundai AI Assistant</h2><p>{documents.length} indexed brochure{documents.length === 1 ? "" : "s"} available.</p></div><div className="chat-actions"><button className="ghost" onClick={() => setStage("upload")}>Brochure library</button><button className="ghost" onClick={signOut}>Sign out</button></div></div>
       <div className="suggestions"><button onClick={() => setQuestion("What are the key features of the Hyundai Alcazar?")}>Alcazar features</button><button onClick={() => setQuestion("Compare Hyundai Alcazar and Creta using the brochures.")}>Alcazar vs Creta</button><button onClick={() => setQuestion("What are the available Alcazar variants?")}>Alcazar variants</button><button onClick={() => setQuestion("Compare Hyundai i20 and Aura.")}>i20 vs Aura</button></div>
-      <div className="messages">{messages.length === 0 && <div className="empty"><div className="spark">✦</div><h3>What would you like to know?</h3><p>Ask about features, variants, or compare two models.</p></div>}{messages.map((message, index) => <article className={`message ${message.role}`} key={index}><b>{message.role === "user" ? "You" : "Hyundai Assistant"}</b><p>{message.content}</p>{message.sources?.length ? <div className="sources"><strong>Sources</strong>{message.sources.map((source, i) => <details key={i}><summary>{source.document} · page {source.page ?? "—"}</summary><p>{source.excerpt}</p></details>)}</div> : null}</article>)}</div>
+      <div className="messages">{messages.length === 0 && <div className="empty"><div className="spark">✦</div><h3>What would you like to know?</h3><p>Ask about features, variants, or compare two models.</p></div>}{messages.map((message, index) => <article className={`message ${message.role}`} key={index}><b>{message.role === "user" ? "You" : "Hyundai Assistant"}</b>{message.role === "assistant" ? <FormattedAnswer content={message.content} /> : <p>{message.content}</p>}</article>)}</div>
       <form className="composer" onSubmit={ask}><textarea value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about Hyundai vehicles…" rows={2}/><button disabled={busy || !question.trim()}>{busy ? "Thinking…" : "Ask assistant"}</button></form>
     </section>}
     {notice && <p className="notice">{notice}</p>}{error && <p className="error">{error}</p>}

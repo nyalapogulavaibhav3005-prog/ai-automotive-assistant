@@ -45,3 +45,21 @@ button, input, textarea { font: inherit; } button { cursor: pointer; }
 .notice { color:#176b43; background:#eaf7ef; border:1px solid #ccebd7; padding:12px 14px; border-radius:9px; font-size:13px; }
 .chat-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
 @media (max-width:640px) { .upload-card { padding:20px; } .upload-heading { flex-direction:column; } .chat-head { align-items:flex-start; gap:12px; flex-direction:column; } .chat-actions { justify-content:flex-start; } }
+
+
+/* Clear, readable formatting for brochure-grounded assistant replies. */
+.message.assistant { max-width: 92%; padding: 18px 20px; }
+.message.assistant .answer-content { color: var(--ink); line-height: 1.75; overflow-wrap: anywhere; }
+.answer-content p { margin: 0 0 12px; white-space: normal; }
+.answer-content p:last-child { margin-bottom: 0; }
+.answer-content h3, .answer-content h4, .answer-content h5 { color: var(--blue); line-height: 1.35; margin: 18px 0 8px; font-weight: 750; }
+.answer-content h3 { font-size: 17px; }
+.answer-content h4 { font-size: 15px; }
+.answer-content h5 { font-size: 14px; }
+.answer-content ul, .answer-content ol { margin: 8px 0 14px; padding-left: 24px; }
+.answer-content li { padding-left: 3px; margin: 5px 0; }
+.answer-content strong { color: #173d65; font-weight: 750; }
+.answer-content em { color: #435466; }
+.inline-code { background: #f0f3f6; border: 1px solid #e2e7ec; border-radius: 4px; padding: 2px 5px; font-family: Consolas, monospace; font-size: .9em; }
+.message.user p { white-space: pre-wrap; }
+@media (max-width: 640px) { .message.assistant { max-width: 100%; padding: 15px; } }

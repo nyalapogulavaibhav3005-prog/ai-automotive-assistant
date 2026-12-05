@@ -6,10 +6,10 @@ import type { ReactNode } from "react";
 type Message = { role: "user" | "assistant"; content: string };
 
 function renderInline(text: string): ReactNode[] {
-  return text.split(/(\*\*.*?\*\*|\*.*?\*|\`.*?\`)/g).filter(Boolean).map((part, index) => {
+  return text.split(/(\*\*.*?\*\*|\*.*?\*|\x60.*?\x60)/g).filter(Boolean).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
-    if (part.startsWith("\`") && part.endsWith("\`")) return <code className="inline-code" key={index}>{part.slice(1, -1)}</code>;
+    if (part.startsWith(String.fromCharCode(96)) && part.endsWith(String.fromCharCode(96))) return <code className="inline-code" key={index}>{part.slice(1, -1)}</code>;
     return <span key={index}>{part}</span>;
   });
 }

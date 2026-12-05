@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+uploads/
+*.db
+node_modules/
+.next/
+out/
+dist/
+.env.local
+.DS_Store
+Thumbs.db

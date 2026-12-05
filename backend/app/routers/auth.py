@@ -29,5 +29,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     return TokenResponse(access_token=create_access_token(user.id))
 
 @router.get("/me", response_model=UserResponse)
-def get_me(user: User = Depends(get_current_user)):
+def get_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    # One-time bootstrap for installations where an account existed before this feature.
+    has_admin = db.scalar(select(User.id).where(User.is_admin.is_(True)).limit(1))
+    if has_admin is None:
+        user.is_admin = True
+        db.commit()
+        db.refresh(user)
     return UserResponse(id=user.id, email=user.email, is_admin=user.is_admin)

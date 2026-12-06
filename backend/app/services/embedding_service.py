@@ -8,6 +8,8 @@ import os
 from functools import lru_cache
 from threading import Lock
 
+from app.core.config import settings
+
 # Limit native numerical-library thread pools before importing PyTorch.
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -27,10 +29,7 @@ def get_model():
         from sentence_transformers import SentenceTransformer
 
         torch.set_num_threads(1)
-        return SentenceTransformer(
-            __import__("app.core.config", fromlist=["settings"]).settings.embedding_model,
-            device="cpu",
-        )
+        return SentenceTransformer(settings.embedding_model, device="cpu")
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:

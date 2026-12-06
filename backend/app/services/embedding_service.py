@@ -29,7 +29,11 @@ def get_model():
         from sentence_transformers import SentenceTransformer
 
         torch.set_num_threads(1)
-        return SentenceTransformer(settings.embedding_model, device="cpu")
+        model = SentenceTransformer(settings.embedding_model, device="cpu")
+        # Shorter input sequences reduce inference-time memory on small instances.
+        model.max_seq_length = 256
+        model.eval()
+        return model
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
@@ -40,7 +44,7 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     # Small batches reduce peak temporary memory during PDF ingestion.
     vectors = model.encode(
         texts,
-        batch_size=4,
+        batch_size=1,
         normalize_embeddings=True,
         convert_to_numpy=True,
         show_progress_bar=False,

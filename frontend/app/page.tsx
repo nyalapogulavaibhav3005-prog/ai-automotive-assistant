@@ -14,13 +14,26 @@ function renderInline(text: string): ReactNode[] {
   });
 }
 
+function parseTableRow(line: string): string[] {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+}
+
+function isTableDivider(line: string): boolean {
+  const cells = parseTableRow(line);
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
+}
+
 function FormattedAnswer({ content }: { content: string }) {
   const lines = content.replace(/\r/g, "").replace(/\s*\[Source\s+\d+\]/gi, "").split("\n");
   const blocks: ReactNode[] = [];
   let paragraph: string[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
+
   const flushParagraph = () => {
-    if (paragraph.length) { blocks.push(<p key={"p-" + blocks.length}>{renderInline(paragraph.join(" "))}</p>); paragraph = []; }
+    if (paragraph.length) {
+      blocks.push(<p key={"p-" + blocks.length}>{renderInline(paragraph.join(" "))}</p>);
+      paragraph = [];
+    }
   };
   const flushList = () => {
     if (!list) return;
@@ -28,16 +41,55 @@ function FormattedAnswer({ content }: { content: string }) {
     blocks.push(list.ordered ? <ol key={"l-" + blocks.length}>{items}</ol> : <ul key={"l-" + blocks.length}>{items}</ul>);
     list = null;
   };
-  lines.forEach((raw) => {
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
     const line = raw.trim();
-    if (!line) { flushParagraph(); flushList(); return; }
+    if (!line) { flushParagraph(); flushList(); continue; }
+
+    // Render GitHub-flavoured Markdown tables as semantic HTML tables.
+    if (line.includes("|") && i + 1 < lines.length && lines[i + 1].includes("|") && isTableDivider(lines[i + 1].trim())) {
+      flushParagraph();
+      flushList();
+      const headers = parseTableRow(line);
+      const alignments = parseTableRow(lines[i + 1].trim()).map((cell) =>
+        cell.startsWith(":") && cell.endsWith(":") ? "center" : cell.endsWith(":") ? "right" : "left"
+      );
+      const rows: string[][] = [];
+      i += 2;
+      while (i < lines.length && lines[i].trim().includes("|")) {
+        const row = parseTableRow(lines[i].trim());
+        if (row.some(Boolean)) rows.push(row);
+        i++;
+      }
+      i--;
+
+      blocks.push(
+        <div className="table-wrap" key={"table-" + blocks.length} role="region" aria-label="Comparison table" tabIndex={0}>
+          <table className="answer-table">
+            <thead><tr>{headers.map((cell, index) =>
+              <th key={index} style={{ textAlign: alignments[index] as "left" | "center" | "right" }}>{renderInline(cell)}</th>
+            )}</tr></thead>
+            <tbody>{rows.map((row, rowIndex) =>
+              <tr key={rowIndex}>{headers.map((_, cellIndex) =>
+                <td key={cellIndex} style={{ textAlign: alignments[cellIndex] as "left" | "center" | "right" }}>
+                  {renderInline(row[cellIndex] || "—")}
+                </td>
+              )}</tr>
+            )}</tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
     if (heading) {
       flushParagraph(); flushList();
       const level = heading[1].length;
       const headingText = renderInline(heading[2]);
       blocks.push(level === 1 ? <h3 key={"h-" + blocks.length}>{headingText}</h3> : level === 2 ? <h4 key={"h-" + blocks.length}>{headingText}</h4> : <h5 key={"h-" + blocks.length}>{headingText}</h5>);
-      return;
+      continue;
     }
     const bullet = line.match(/^[-*•]\s+(.+)$/);
     const numbered = line.match(/^\d+[.)]\s+(.+)$/);
@@ -47,12 +99,14 @@ function FormattedAnswer({ content }: { content: string }) {
       if (list && list.ordered !== ordered) flushList();
       if (!list) list = { ordered, items: [] };
       list.items.push((bullet || numbered)![1]);
-      return;
+      continue;
     }
     flushList();
     paragraph.push(line);
-  });
-  flushParagraph(); flushList();
+  }
+
+  flushParagraph();
+  flushList();
   return <div className="answer-content">{blocks}</div>;
 }
 type User = { id: number; email: string; is_admin: boolean };
